@@ -4,6 +4,7 @@ import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerSt
 import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerTime";
 import type { UseBookingFormReturnType } from "@calcom/features/bookings/Booker/hooks/useBookingForm";
 import { formatEventFromTime } from "@calcom/features/bookings/Booker/utils/dates";
+import { isOutsideBusinessHours } from "@calcom/features/bookings/lib/isOutsideBusinessHours";
 import type { BookerEvent } from "@calcom/features/bookings/types";
 import ServerTrans from "@calcom/lib/components/ServerTrans";
 import { APP_NAME, WEBSITE_PRIVACY_POLICY_URL, WEBSITE_TERMS_URL } from "@calcom/lib/constants";
@@ -89,6 +90,11 @@ export const BookEventForm = ({
     return getPaymentAppData(eventType)?.currency || "USD";
   }, [eventType]);
 
+  const isBookingOutsideBusinessHours = useMemo(
+    () => (timeslot ? isOutsideBusinessHours(timeslot, timezone) : false),
+    [timeslot, timezone]
+  );
+
   if (eventQuery.isError) return <Alert severity="warning" message={t("error_booking_event")} />;
   if (eventQuery.isPending || !eventQuery.data) return <FormSkeleton />;
   if (!timeslot)
@@ -170,6 +176,15 @@ export const BookEventForm = ({
                   ]}
                 />
               }
+            />
+          </div>
+        ) : isBookingOutsideBusinessHours ? (
+          <div data-testid="outside-business-hours-warning">
+            <Alert
+              className="my-2"
+              severity="warning"
+              title={t("outside_business_hours_warning_title")}
+              message={t("outside_business_hours_warning_message")}
             />
           </div>
         ) : null}
